@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.galsingermedia.polypulse",
+        "sha256_cert_fingerprints": ["7F:DB:66:B0:C9:A0:B6:29:B2:A7:15:CD:E6:84:EB:1F:93:D3:B4:C9:D2:CD:66:2D:1A:55:94:7E:42:40:45:E7"]
+      }
+    }]
