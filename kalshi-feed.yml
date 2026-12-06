@@ -1,0 +1,43 @@
+name: Save Kalshi feed
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and slim the Kalshi data
+        run: |
+          curl -fsS --retry 3 --max-time 60 "https://api.elections.kalshi.com/trade-api/v2/events?limit=200&status=open&with_nested_markets=true" -o raw.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("raw.json"))
+          keep = ["status","title","yes_sub_title","last_price_dollars","yes_bid_dollars","yes_ask_dollars","volume_24h_fp","close_time","event_ticker"]
+          events = []
+          for ev in d.get("events", []):
+              if str(ev.get("event_ticker", "")).upper().startswith("KXMVE"):
+                  continue
+              events.append({
+                  "event_ticker": ev.get("event_ticker"),
+                  "title": ev.get("title"),
+                  "markets": [{k: m.get(k) for k in keep} for m in ev.get("markets", [])],
+              })
+          assert events, "No Kalshi events came back"
+          json.dump({"events": events}, open("kalshi-feed.json", "w"), separators=(",", ":"))
+          PY
+          rm raw.json
+
+      - name: Save to the repo
+        run: |
+          git config user.name "polypulse-bot"
+          git config user.email "polypulse-bot@users.noreply.github.com"
+          git add kalshi-feed.json
+          git diff --cached --quiet || (git commit -m "Update Kalshi feed" && git push)
